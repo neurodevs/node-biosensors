@@ -354,6 +354,26 @@ export default class CgxDeviceControllerTest extends AbstractDeviceControllerTes
     }
 
     @test()
+    protected static async pushesEegOfRecordedPacketInSignedMicrovolts() {
+        await this.connectAndStartStreaming()
+        this.receive(Buffer.from(this.recordedPacketHex, 'hex'))
+
+        assert.isEqualDeep(
+            this.pushedSamples[0].map((value) => Math.round(Number(value))),
+            [
+                -13110, -13184, -12565, -12792, -13080, -12471, -12492, 522335,
+                833333, -12761, -402, 607510, -14870, -12244, 244603, -12553,
+                -12860, -12098, -12808, -11176, 833333,
+            ],
+            'Did not push EEG of recorded packet in signed microvolts!'
+        )
+    }
+
+    // From a Quick-20r with poor contact, so Cz and A1 are at their maximum
+    private static readonly recordedPacketHex =
+        'ff46fcfe20fcfc66fe087cfe0440fcfe6cfe0a68fe0a32501cc47efefefe048efef80c5ca810fcdad2fe0ea424c88cfe089afe0294fe1212fe0418fe24227efefe003e80003cc0005270123ebad7'
+
+    @test()
     protected static async pushesAccelerometerDataToLslOutlet() {
         const packet = this.generatePacketWithRandomData()
 
@@ -707,11 +727,11 @@ export default class CgxDeviceControllerTest extends AbstractDeviceControllerTes
     private static expectedEegDataFor(packet: Buffer) {
         return this.eegCharacteristicNames.map((_, i) => {
             const rawValue =
-                ((packet[2 + i * 3] << 24) >>> 0) +
-                ((packet[3 + i * 3] << 17) >>> 0) +
-                ((packet[4 + i * 3] << 10) >>> 0)
+                (packet[2 + i * 3] << 24) |
+                (packet[3 + i * 3] << 17) |
+                (packet[4 + i * 3] << 10)
 
-            return rawValue * (5.0 / 3.0) * (1.0 / Math.pow(2, 32))
+            return rawValue * (5.0 / 3.0) * (1.0 / Math.pow(2, 32)) * 1e6
         })
     }
 

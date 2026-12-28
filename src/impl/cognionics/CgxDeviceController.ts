@@ -150,17 +150,17 @@ export default class CgxDeviceController
             const secondByte = packet[startIdx + 1]
             const thirdByte = packet[startIdx + 2]
 
-            const rawValue =
-                ((firstByte << 24) >>> 0) +
-                ((secondByte << 17) >>> 0) +
-                ((thirdByte << 10) >>> 0)
+            const signedValue =
+                (firstByte << 24) | (secondByte << 17) | (thirdByte << 10)
 
-            const volts = rawValue * (5.0 / 3.0) * (1.0 / Math.pow(2, 32))
-            eegData.push(volts)
+            const volts = signedValue * (5.0 / 3.0) * (1.0 / Math.pow(2, 32))
+            eegData.push(volts * this.microvoltsPerVolt)
         }
 
         return eegData
     }
+
+    private readonly microvoltsPerVolt = 1e6
 
     private get numEegChannels() {
         return CgxDeviceController.eegCharacteristicNames.length
