@@ -29,6 +29,7 @@ const TAG_EEG8 = 0x12
 const TAG_OPTICS16 = 0x36
 const TAG_ACCGYRO = 0x47
 const TAG_UNKNOWN = 0x53
+const TAG_BATTERY = 0x88
 
 const PACKET_HEADER_SIZE = 14
 
@@ -398,6 +399,40 @@ export default class MuseSAthenaTest extends AbstractDeviceControllerBleTest {
     }
 
     @test()
+    protected static async decodesOpticsThatFollowBatteryStatus() {
+        this.simulateData(
+            'OTHER',
+            this.packet(TAG_BATTERY, [
+                ...this.batteryStatus,
+                ...this.opticsSubpacket(this.firstOptics),
+                ...this.opticsSubpacket(this.secondOptics),
+            ])
+        )
+
+        this.assertPushedOptics(
+            [this.firstOptics, this.secondOptics],
+            'Should decode optics that follow battery status!'
+        )
+    }
+
+    @test()
+    protected static async decodesOpticsAroundBatteryStatus() {
+        this.simulateData(
+            'OTHER',
+            this.packet(TAG_OPTICS16, [
+                ...this.pack(this.firstOptics, 20),
+                ...this.subpacket(TAG_BATTERY, this.batteryStatus),
+                ...this.opticsSubpacket(this.secondOptics),
+            ])
+        )
+
+        this.assertPushedOptics(
+            [this.firstOptics, this.secondOptics],
+            'Should decode optics around battery status!'
+        )
+    }
+
+    @test()
     protected static async parsesMultiplePacketsInSingleMessage() {
         const first = [
             [10, 20, 30, 40, 50, 60],
@@ -478,6 +513,38 @@ export default class MuseSAthenaTest extends AbstractDeviceControllerBleTest {
             FakeLslOutlet.callsToPushSample,
             [],
             'Should not push samples for an unknown sensor tag!'
+        )
+    }
+
+    private static readonly batteryStatus = [
+        0x00,
+        0x32,
+        ...Array.from({ length: 18 }, () => 0),
+    ]
+
+    private static readonly firstOptics = Array.from(
+        { length: 16 },
+        (_, i) => 1000 + i * 1000
+    )
+
+    private static readonly secondOptics = Array.from(
+        { length: 16 },
+        (_, i) => 2000 + i * 1000
+    )
+
+    private static opticsSubpacket(sample: number[]) {
+        return this.subpacket(TAG_OPTICS16, this.pack(sample, 20))
+    }
+
+    private static subpacket(tag: number, data: number[]) {
+        return [tag, 0, 0, 0, 0, ...data]
+    }
+
+    private static assertPushedOptics(samples: number[][], message: string) {
+        assert.isEqualDeep(
+            FakeLslOutlet.callsToPushSample.map(({ sample }) => sample),
+            samples.map((sample) => sample.map((v) => OPTICS_SCALE * v)),
+            message
         )
     }
 

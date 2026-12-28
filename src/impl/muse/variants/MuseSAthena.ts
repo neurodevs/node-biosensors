@@ -68,8 +68,8 @@ export default class MuseSAthena extends MuseBleVariant {
             type: 'BATTERY',
             nChannels: 1,
             nSamples: 1,
-            rate: 0.2,
-            dataLen: 188,
+            rate: 1,
+            dataLen: 20,
         },
         0x98: {
             type: 'BATTERY',
