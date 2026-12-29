@@ -99,6 +99,17 @@ export * from './impl/openbci/CytonDeviceController.js'
 export { default as FakeCytonController } from './testDoubles/CytonController/FakeCytonController.js'
 export * from './testDoubles/CytonController/FakeCytonController.js'
 
+// Polar Chest Straps (H10, H9)
+
+export { default as PolarDeviceController } from './impl/polar/PolarDeviceController.js'
+export * from './impl/polar/PolarDeviceController.js'
+
+export { default as FakePolarController } from './testDoubles/PolarController/FakePolarController.js'
+export * from './testDoubles/PolarController/FakePolarController.js'
+
+export { default as SpyPolarController } from './testDoubles/PolarController/SpyPolarController.js'
+export * from './testDoubles/PolarController/SpyPolarController.js'
+
 // Zephyr BioHarness 3.0
 
 export { default as ZephyrDeviceController } from './impl/zephyr/ZephyrDeviceController.js'

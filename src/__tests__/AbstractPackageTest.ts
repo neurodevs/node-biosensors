@@ -57,6 +57,8 @@ import FakeMuseController from '../testDoubles/MuseController/FakeMuseController
 import MuseModelDetector from '../impl/muse/MuseModelDetector.js'
 import CytonDeviceController from '../impl/openbci/CytonDeviceController.js'
 import FakeCytonController from '../testDoubles/CytonController/FakeCytonController.js'
+import PolarDeviceController from '../impl/polar/PolarDeviceController.js'
+import FakePolarController from '../testDoubles/PolarController/FakePolarController.js'
 import FakeMuseDetector from '../testDoubles/MuseDetector/FakeMuseDetector.js'
 
 export default class AbstractPackageTest extends AbstractModuleTest {
@@ -155,6 +157,7 @@ export default class AbstractPackageTest extends AbstractModuleTest {
         this.setFakeCytonController()
         this.setFakeGoveeController()
         this.setFakeMuseController()
+        this.setFakePolarController()
         this.setFakeZephyrController()
 
         FakeDeviceController.resetTestDouble()
@@ -230,6 +233,11 @@ export default class AbstractPackageTest extends AbstractModuleTest {
     protected static setFakeMuseController() {
         MuseDeviceController.Class = FakeMuseController
         FakeMuseController.resetTestDouble()
+    }
+
+    protected static setFakePolarController() {
+        PolarDeviceController.Class = FakePolarController
+        FakePolarController.resetTestDouble()
     }
 
     protected static setFakeLslInfo() {

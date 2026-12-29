@@ -17,6 +17,8 @@ export const DEVICE_NAMES = [
     'Muse 2',
     'Muse 1 Gen 2',
     'OpenBCI Cyton',
+    'Polar H10',
+    'Polar H9',
     'Zephyr BioHarness 3',
 ] as const
 

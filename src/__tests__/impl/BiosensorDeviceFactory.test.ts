@@ -17,6 +17,7 @@ import FakeMuseController from '../../testDoubles/MuseController/FakeMuseControl
 import { GoveeControllerOptions } from '../../impl/govee/GoveeDeviceController.js'
 import FakeCgxController from '../../testDoubles/CgxController/FakeCgxController.js'
 import FakeGoveeController from '../../testDoubles/GoveeController/FakeGoveeController.js'
+import FakePolarController from '../../testDoubles/PolarController/FakePolarController.js'
 import FakeZephyrController from '../../testDoubles/ZephyrController/FakeZephyrController.js'
 
 export default class BiosensorDeviceFactoryTest extends AbstractPackageTest {
@@ -131,6 +132,27 @@ export default class BiosensorDeviceFactoryTest extends AbstractPackageTest {
         this.assertDeviceIsTruthy(device)
     }
 
+    @test('creates Polar H10', 'Polar H10')
+    @test('creates Polar H9', 'Polar H9')
+    protected static async createsDeviceForEachPolarModel(
+        deviceName: 'Polar H10' | 'Polar H9'
+    ) {
+        const bleUuid = this.generateId()
+
+        await this.instance.createDevice(deviceName, { bleUuid })
+
+        const call = FakePolarController.callsToConstructor[0]
+
+        assert.isEqualDeep(
+            {
+                deviceName: call?.deviceName,
+                deviceUuid: call?.bleOptions.deviceUuid,
+            },
+            { deviceName, deviceUuid: bleUuid },
+            `Did not create the ${deviceName}!`
+        )
+    }
+
     @test('creates Muse S Athena', 'Muse S Athena', [
         'v6',
         's',
@@ -169,7 +191,7 @@ export default class BiosensorDeviceFactoryTest extends AbstractPackageTest {
 
         await assert.doesThrowAsync(
             async () => await this.instance.createDevice(invalidName),
-            `\n\n Invalid device name: ${invalidName}! \n\n Please choose from: \n\n - Cognionics Quick-20r \n - Govee Thermohygrometer H5074 \n - Muse S Athena \n - Muse S Gen 2 \n - Muse S Gen 1 \n - Muse 2 \n - Muse 1 Gen 2 \n - OpenBCI Cyton \n - Zephyr BioHarness 3 \n\n`
+            `\n\n Invalid device name: ${invalidName}! \n\n Please choose from: \n\n - Cognionics Quick-20r \n - Govee Thermohygrometer H5074 \n - Muse S Athena \n - Muse S Gen 2 \n - Muse S Gen 1 \n - Muse 2 \n - Muse 1 Gen 2 \n - OpenBCI Cyton \n - Polar H10 \n - Polar H9 \n - Zephyr BioHarness 3 \n\n`
         )
     }
 

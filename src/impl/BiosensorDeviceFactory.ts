@@ -20,6 +20,10 @@ import MuseDeviceController, {
 import CytonDeviceController, {
     CytonControllerOptions,
 } from './openbci/CytonDeviceController.js'
+import PolarDeviceController, {
+    PolarControllerOptions,
+    PolarDeviceModel,
+} from './polar/PolarDeviceController.js'
 import {
     DEVICE_NAMES,
     DeviceController,
@@ -105,6 +109,9 @@ export default class BiosensorDeviceFactory implements DeviceFactory {
                 return this.MuseDeviceController(deviceName, options)
             case 'OpenBCI Cyton':
                 return this.CytonDeviceController(options)
+            case 'Polar H10':
+            case 'Polar H9':
+                return this.PolarDeviceController(deviceName, options)
             case 'Zephyr BioHarness 3':
                 return this.ZephyrDeviceController(options)
             default:
@@ -212,6 +219,13 @@ export default class BiosensorDeviceFactory implements DeviceFactory {
         return MuseDeviceController.Create({ ...options, model })
     }
 
+    private async PolarDeviceController(
+        model: PolarDeviceModel,
+        options?: PolarControllerOptions
+    ) {
+        return PolarDeviceController.Create({ ...options, model })
+    }
+
     private ZephyrDeviceController(options?: ZephyrControllerOptions) {
         return ZephyrDeviceController.Create(options)
     }
@@ -266,6 +280,8 @@ export interface PerDeviceOptionsMap extends Record<
     'Muse 2': MuseControllerOptions
     'Muse 1 Gen 2': MuseControllerOptions
     'OpenBCI Cyton': CytonControllerOptions
+    'Polar H10': PolarControllerOptions
+    'Polar H9': PolarControllerOptions
     'Zephyr BioHarness 3': ZephyrControllerOptions
 }
 
