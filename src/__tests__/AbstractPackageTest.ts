@@ -1,6 +1,5 @@
 import { randomInt } from 'node:crypto'
 
-import { Server, WebSocketServer } from 'ws'
 import {
     FakeLiblsl,
     FakeLibndx,
@@ -259,13 +258,14 @@ export default class AbstractPackageTest extends AbstractModuleTest {
         LslWebSocketBridge.Class = FakeLslWsBridge
         FakeLslWsBridge.resetTestDouble()
 
-        LslWebSocketBridge.WSS = FakeWebSocketServer as unknown as typeof Server
+        LslWebSocketBridge.PublicWSS = FakeWebSocketServer
+        LslWebSocketBridge.LocalWSS = FakeWebSocketServer
         FakeWebSocketServer.resetTestDouble()
     }
 
     protected static setFakeStatusServer() {
-        BiosensorWebSocketGateway.WSS =
-            FakeStatusServer as unknown as typeof WebSocketServer
+        BiosensorWebSocketGateway.PublicWSS = FakeStatusServer
+        BiosensorWebSocketGateway.LocalWSS = FakeStatusServer
         FakeStatusServer.resetTestDouble()
     }
 

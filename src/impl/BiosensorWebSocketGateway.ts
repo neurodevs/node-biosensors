@@ -1,5 +1,6 @@
 import WebSocket, { WebSocketServer } from 'ws'
 import {
+    LocalWebSocketServer,
     LslOutlet,
     LslWebSocketBridge,
     LslWsBridge,
@@ -10,11 +11,12 @@ import { DeviceController } from '../types.js'
 
 export default class BiosensorWebSocketGateway implements WebSocketGateway {
     public static Class?: WebSocketGatewayConstructor
-    public static WSS = WebSocketServer
+    public static PublicWSS: StatusServerConstructor = WebSocketServer
+    public static LocalWSS: StatusServerConstructor = LocalWebSocketServer
 
     private bridges: LslWsBridge[]
     private deviceStreams: readonly DeviceStreams[]
-    private statusServer: WebSocketServer
+    private statusServer: StatusServer
     private disconnectListeners: (() => void)[]
     private isOpen = false
     private isDestroyed = false
@@ -37,15 +39,20 @@ export default class BiosensorWebSocketGateway implements WebSocketGateway {
         devices: readonly DeviceController[],
         options?: WebSocketGatewayOptions
     ) {
-        const { listenPortStart = 8080, statusPort = listenPortStart - 1 } =
-            options ?? {}
+        const {
+            listenPortStart = 8080,
+            statusPort = listenPortStart - 1,
+            useLocalServers = true,
+        } = options ?? {}
 
         const { bridges, deviceStreams } = await this.createBridgesFrom(
             devices,
-            listenPortStart
+            listenPortStart,
+            useLocalServers
         )
 
-        const statusServer = new this.WSS({ port: statusPort })
+        const StatusServer = useLocalServers ? this.LocalWSS : this.PublicWSS
+        const statusServer = new StatusServer({ port: statusPort })
 
         return new (this.Class ?? this)({
             bridges,
@@ -179,7 +186,8 @@ export default class BiosensorWebSocketGateway implements WebSocketGateway {
 
     private static async createBridgesFrom(
         devices: readonly DeviceController[],
-        listenPortStart: number
+        listenPortStart: number,
+        useLocalServers: boolean
     ) {
         let currentListenPort = listenPortStart
 
@@ -191,7 +199,11 @@ export default class BiosensorWebSocketGateway implements WebSocketGateway {
 
             for (const outlet of device.outlets) {
                 const listenPort = currentListenPort++
-                const bridge = await this.createBridgeFrom(outlet, listenPort)
+                const bridge = await this.createBridgeFrom(
+                    outlet,
+                    listenPort,
+                    useLocalServers
+                )
 
                 bridges.push(bridge)
                 listenPorts.push(listenPort)
@@ -209,7 +221,8 @@ export default class BiosensorWebSocketGateway implements WebSocketGateway {
 
     private static async createBridgeFrom(
         outlet: LslOutlet,
-        listenPort: number
+        listenPort: number,
+        isLocalOnly: boolean
     ) {
         const { sourceId, chunkSize } = outlet
 
@@ -217,6 +230,7 @@ export default class BiosensorWebSocketGateway implements WebSocketGateway {
             sourceId,
             chunkSize,
             listenPort,
+            isLocalOnly,
         })
     }
 
@@ -234,6 +248,7 @@ export interface WebSocketGateway {
 export interface WebSocketGatewayOptions {
     listenPortStart?: number
     statusPort?: number
+    useLocalServers?: boolean
 }
 
 export type WebSocketGatewayConstructor = new (
@@ -243,11 +258,30 @@ export type WebSocketGatewayConstructor = new (
 export interface WebSocketGatewayConstructorOptions {
     bridges: readonly LslWsBridge[]
     deviceStreams: readonly DeviceStreams[]
-    statusServer: WebSocketServer
+    statusServer: StatusServer
 }
 
 export interface DeviceStreams {
     device: DeviceController
     listenPorts: readonly number[]
     bridges: readonly LslWsBridge[]
+}
+
+export type StatusServerConstructor = new (options: {
+    port: number
+}) => StatusServer
+
+export interface StatusServer {
+    clients: Set<StatusServerClient>
+    on(
+        event: 'connection',
+        listener: (client: StatusServerClient) => void
+    ): unknown
+    close(): void
+}
+
+export interface StatusServerClient {
+    readyState: number
+    send(data: string): void
+    terminate(): void
 }

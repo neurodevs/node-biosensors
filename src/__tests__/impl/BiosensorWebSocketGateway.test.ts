@@ -1,7 +1,12 @@
 import { randomInt } from 'node:crypto'
 
-import { FakeLslWsBridge, FakeWebSocketServer } from '@neurodevs/node-lsl'
+import {
+    FakeLslWsBridge,
+    FakeWebSocketServer,
+    LocalWebSocketServer,
+} from '@neurodevs/node-lsl'
 import { test, assert } from '@neurodevs/node-tdd'
+import { ServerOptions } from 'ws'
 
 import BiosensorWebSocketGateway, {
     WebSocketGateway,
@@ -11,6 +16,8 @@ import BiosensorWebSocketGateway, {
 import FakeDeviceController from '../../testDoubles/DeviceController/FakeDeviceController.js'
 import FakeStatusServer from '../../testDoubles/WebSocketServer/FakeStatusServer.js'
 import AbstractPackageTest from '../AbstractPackageTest.js'
+
+const RealLocalStatusServer = BiosensorWebSocketGateway.LocalWSS
 
 export default class BiosensorWebSocketGatewayTest extends AbstractPackageTest {
     private static instance: WebSocketGateway
@@ -36,6 +43,7 @@ export default class BiosensorWebSocketGatewayTest extends AbstractPackageTest {
             sourceId: call?.sourceId,
             chunkSize: call?.chunkSize,
             listenPort: call?.listenPort,
+            isLocalOnly: call?.isLocalOnly,
         }))
 
         assert.isEqualDeep(
@@ -200,6 +208,65 @@ export default class BiosensorWebSocketGatewayTest extends AbstractPackageTest {
             [{ port: 8079 }],
             'Did not serve device status one port below streams!'
         )
+    }
+
+    @test()
+    protected static async servesDeviceStatusOnlyToThisComputerUnlessToldOtherwise() {
+        class FakeLocalStatusServer extends FakeStatusServer {
+            public static ports: (number | undefined)[] = []
+
+            public constructor(options?: ServerOptions) {
+                super(options)
+                FakeLocalStatusServer.ports.push(options?.port)
+            }
+        }
+
+        BiosensorWebSocketGateway.LocalWSS = FakeLocalStatusServer
+
+        await this.BiosensorWebSocketGateway({ statusPort: 1 })
+        await this.BiosensorWebSocketGateway({
+            statusPort: 2,
+            useLocalServers: true,
+        })
+        await this.BiosensorWebSocketGateway({
+            statusPort: 3,
+            useLocalServers: false,
+        })
+
+        assert.isEqualDeep(
+            FakeLocalStatusServer.ports,
+            [1, 2],
+            'Did not serve device status only to this computer unless told otherwise!'
+        )
+    }
+
+    @test()
+    protected static async usesLocalWebSocketServerForLocalDeviceStatus() {
+        assert.isTrue(
+            RealLocalStatusServer === LocalWebSocketServer,
+            'Did not use LocalWebSocketServer for local device status!'
+        )
+    }
+
+    @test()
+    protected static async servesStreamsOnlyToThisComputerUnlessToldOtherwise() {
+        for (const [useLocalServers, isLocalOnly] of [
+            [undefined, true],
+            [true, true],
+            [false, false],
+        ]) {
+            FakeLslWsBridge.resetTestDouble()
+
+            await this.BiosensorWebSocketGateway({ useLocalServers })
+
+            assert.isEqualDeep(
+                FakeLslWsBridge.callsToConstructor.map(
+                    (call) => call?.isLocalOnly
+                ),
+                [isLocalOnly, isLocalOnly, isLocalOnly, isLocalOnly],
+                `Did not pass useLocalServers ${useLocalServers} to every stream!`
+            )
+        }
     }
 
     @test()
@@ -420,6 +487,7 @@ export default class BiosensorWebSocketGatewayTest extends AbstractPackageTest {
                 sourceId,
                 chunkSize,
                 listenPort: this.currentListenPort++,
+                isLocalOnly: true,
             }
         })
     })

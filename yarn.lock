@@ -1026,10 +1026,10 @@
     ref-napi "^3.0.3"
     ws "^8.18.3"
 
-"@neurodevs/node-lsl@^24.1.0":
-  version "24.1.0"
-  resolved "https://registry.yarnpkg.com/@neurodevs/node-lsl/-/node-lsl-24.1.0.tgz#c3b1c6c383218db7f62e8475582cf945237ac031"
-  integrity sha512-U6R2y+oC1m12JVR4oiXTWehqjIqnTuNjtMaUbP83YEhiguFv2iR8kJ9l7KKsgsC+NJm3uWmpI7Mvtw5AgohxAQ==
+"@neurodevs/node-lsl@^24.2.0":
+  version "24.2.0"
+  resolved "https://registry.yarnpkg.com/@neurodevs/node-lsl/-/node-lsl-24.2.0.tgz#432e3b206b043cd919446c24e826790c90e8a008"
+  integrity sha512-j1DllDvc/sByMSK6INhSsoPW/bFv5qHix0y/l3TzRfhoo1lXeo/1LRxnBQWdM5jlJiD26RUFmlI68I9yIAFZEg==
   dependencies:
     "@neurodevs/generate-id" "^1.1.3"
     ws "^8.18.3"
